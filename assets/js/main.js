@@ -10,6 +10,10 @@
 
   document.documentElement.classList.remove("no-js");
   var reduceMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // Short scripted animation; does nothing under reduced motion or in old browsers.
+  var animate = function (el, frames, ms) {
+    if (!reduceMotion && el.animate) { el.animate(frames, { duration: ms, easing: "cubic-bezier(0.22, 1, 0.36, 1)" }); }
+  };
 
   /* ---------- Dynamic copyright year ---------- */
   var yearEl = document.getElementById("copyright-year");
@@ -92,7 +96,10 @@
         if (active) { s.removeAttribute("aria-hidden"); } else { s.setAttribute("aria-hidden", "true"); }
       });
       dots.forEach(function (d, n) { if (n === index) { d.setAttribute("aria-current", "true"); } else { d.removeAttribute("aria-current"); } });
-      if (captionEl) { captionEl.textContent = slides[index].getAttribute("data-caption") || ""; }
+      if (captionEl) {
+        captionEl.textContent = slides[index].getAttribute("data-caption") || "";
+        animate(captionEl, [{ opacity: 0 }, { opacity: 1 }], 900);
+      }
     };
     var stop = function () { if (timer) { clearInterval(timer); timer = null; } };
     var start = function () {
@@ -135,19 +142,27 @@
     start();
   }
 
-  /* ---------- Reveal on scroll (subtle, respects reduced motion) ---------- */
-  var reveals = document.querySelectorAll(".reveal");
-  if (reveals.length) {
-    if (reduceMotion || !("IntersectionObserver" in window)) {
-      reveals.forEach(function (el) { el.classList.add("is-visible"); });
-    } else {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (entry) {
-          if (entry.isIntersecting) { entry.target.classList.add("is-visible"); io.unobserve(entry.target); }
-        });
-      }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
-      reveals.forEach(function (el) { io.observe(el); });
-    }
+  /* ---------- Reveal on scroll (subtle, respects reduced motion) ----------
+     Elements marked .reveal in the HTML, plus the repeated blocks below, fade
+     in as they enter the screen. Items arriving together are staggered. */
+  if (!reduceMotion && "IntersectionObserver" in window) {
+    document.querySelectorAll(
+      ".work-item, .cta-band .container > *, .footer-grid > *, .remembrance__inner > .eyebrow, .remembrance__inner > h2"
+    ).forEach(function (el) { el.classList.add("reveal"); });
+    // Normalised stroke length lets CSS draw the line icons.
+    document.querySelectorAll(".service-card__icon svg *, .contact-card__icon svg *").forEach(function (shape) {
+      if (shape instanceof SVGGeometryElement) { shape.setAttribute("pathLength", "1"); }
+    });
+    var io = new IntersectionObserver(function (entries) {
+      entries.filter(function (entry) { return entry.isIntersecting; }).forEach(function (entry, n) {
+        entry.target.style.setProperty("--reveal-delay", Math.min(n, 5) * 0.1 + "s");
+        entry.target.classList.add("is-visible");
+        io.unobserve(entry.target);
+      });
+    }, { rootMargin: "0px 0px -8% 0px", threshold: 0.05 });
+    document.querySelectorAll(".reveal").forEach(function (el) { io.observe(el); });
+  } else {
+    document.querySelectorAll(".reveal").forEach(function (el) { el.classList.add("is-visible"); });
   }
 
   /* ---------- Gallery filters ---------- */
@@ -170,7 +185,15 @@
       if (empty) { empty.hidden = shown !== 0; }
     };
     buttons.forEach(function (btn) {
-      btn.addEventListener("click", function () { applyFilter(btn.getAttribute("data-filter")); });
+      btn.addEventListener("click", function () { 
+        applyFilter(btn.getAttribute("data-filter"));
+        // Items not yet scrolled to keep their own reveal.
+        items.forEach(function (item) {
+          if (item.classList.contains("is-visible") && !item.classList.contains("is-hidden")) {
+            animate(item, [{ opacity: 0, transform: "scale(0.97)" }, { opacity: 1, transform: "none" }], 500);
+          }
+        });
+      });
     });
     applyFilter("all");
   }
@@ -201,6 +224,9 @@
     var prevBtn = lb.querySelector(".lightbox__prev");
     var nextBtn = lb.querySelector(".lightbox__next");
     var current = -1, lastFocus = null;
+    lbImg.addEventListener("load", function () {
+      animate(lbImg, [{ opacity: 0, transform: "scale(0.98)" }, { opacity: 1, transform: "none" }], 450);
+    });
 
     var visibleTriggers = function () {
       return triggers.filter(function (t) { return !t.closest(".is-hidden"); });
