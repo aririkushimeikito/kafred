@@ -142,7 +142,7 @@ Gold text is only used on dark backgrounds; on the light sections the darker gol
 - Gallery filters (Our Work) with live status text.
 - Lightbox with previous/next, arrow keys, Escape, swipe and focus trapping.
 - Inquiry form: validated client-side and delivered by FormSubmit to the shop's email (subject "KAFRED LAPIDA INQUIRY"); shows the phone and Messenger links if delivery fails (see `DEPLOYMENT.md`).
-- Subtle reveal-on-scroll (disabled under reduced motion).
+- Motion (see the "Motion" section of `style.css`): staggered reveal-on-scroll, photo unveiling, line icons that draw themselves, page-load entrances, hover effects, smooth FAQ opening, gallery-filter and lightbox fades, and a crossfade between pages where the browser supports it. All of it is disabled under `prefers-reduced-motion`. To reveal a new block on scroll, add `class="reveal"`.
 - Dynamic copyright year.
 
 Everything degrades gracefully with JavaScript disabled: links, phone numbers, images and the form's native fallback still work.
